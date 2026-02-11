@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ALBUM LIST COWO OLIV</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #fde2e4, #fad2e1);
+      min-height: 100vh;
+      color: #4a2c2a;
+      overflow-x: hidden;
+    }
+
+    header {
+      text-align: center;
+      padding: 40px 16px 20px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      opacity: 0.85;
+    }
+
+    .upload {
+      text-align: center;
+      padding: 16px;
+    }
+
+    input[type=file] {
+      width: 100%;
+      max-width: 360px;
+      padding: 12px;
+      border-radius: 14px;
+      border: none;
+      background: #fff;
+      font-size: 0.9rem;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 14px;
+      padding: 12px;
+    }
+
+    .photo-card {
+      position: relative;
+      background: rgba(255,255,255,0.65);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+    }
+
+    .photo-card img {
+      width: 100%;
+      height: 240px;
+      object-fit: cover;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+      background: #fff;
+      padding: 10px 10px 30px 10px; /* bottom lebih tebal */
+      border-radius: 6px;
+      box-shadow: 0 15px 30px rgba(0,0,0,0.25);
+    }
+
+    .photo-card img:hover {
+      transform: scale(1.05);
+    }
+
+    .delete-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(255, 0, 0, 0.85);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      font-weight: bold;
+      z-index: 2;
+    }
+
+    .caption {
+      padding: 14px;
+      text-align: center;
+      font-style: italic;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    footer {
+      text-align: center;
+      padding: 24px 16px 40px;
+      font-size: 0.8rem;
+      opacity: 0.8;
+    }
+
+    /* ZOOM MODAL */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease;
+      z-index: 999;
+    }
+
+    .modal.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal img {
+      max-width: 90%;
+      max-height: 90%;
+      border-radius: 20px;
+      transform: scale(0.7);
+      transition: transform 0.3s ease;
+    }
+
+    .modal.active img {
+      transform: scale(1);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>ALBUM LIST COWO OLIV</h1>
+    <p>Kumpulan momen spesial ❤️</p>
+  </header>
+
+  <div class="upload">
+    <input type="file" id="upload" accept="image/*" multiple>
+  </div>
+
+  <section class="gallery" id="gallery"></section>
+
+  <div class="modal" id="modal">
+    <img id="modalImg" src="">
+  </div>
+
+  <footer>
+    Dibuat dengan cinta ❤️
+  </footer>
+
+  <audio id="bgm" loop>
+    <source src="musik-cinta.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    const upload = document.getElementById('upload');
+    const gallery = document.getElementById('gallery');
+    const audio = document.getElementById('bgm');
+    const modal = document.getElementById('modal');
+    const modalImg = document.getElementById('modalImg');
+
+    function saveAlbum() {
+      const data = [];
+      document.querySelectorAll('.photo-card').forEach(card => {
+        data.push({
+          img: card.querySelector('img').src,
+          caption: card.querySelector('.caption').innerText
+        });
+      });
+      localStorage.setItem('albumData', JSON.stringify(data));
+    }
+
+    function addZoomEffect(imgElement) {
+      imgElement.addEventListener('click', () => {
+        modalImg.src = imgElement.src;
+        modal.classList.add('active');
+      });
+    }
+
+    modal.addEventListener('click', () => {
+      modal.classList.remove('active');
+    });
+
+    function createCard(imgSrc, captionText = 'Tulis caption ❤️') {
+      const card = document.createElement('div');
+      card.className = 'photo-card';
+
+      card.innerHTML = `
+        <button class="delete-btn">×</button>
+        <img src="${imgSrc}">
+        <div class="caption" contenteditable="true">${captionText}</div>
+      `;
+
+      const img = card.querySelector('img');
+      addZoomEffect(img);
+
+      card.querySelector('.caption').addEventListener('input', saveAlbum);
+
+      card.querySelector('.delete-btn').addEventListener('click', () => {
+        if (confirm('Hapus foto ini?')) {
+          card.remove();
+          saveAlbum();
+        }
+      });
+
+      return card;
+    }
+
+    function loadAlbum() {
+      const saved = JSON.parse(localStorage.getItem('albumData') || '[]');
+      saved.forEach(item => {
+        const card = createCard(item.img, item.caption);
+        gallery.appendChild(card);
+      });
+    }
+
+    upload.addEventListener('change', (event) => {
+      const files = event.target.files;
+      if (!files || files.length === 0) return;
+
+      Array.from(files).forEach(file => {
+        if (!file.type.startsWith('image/')) return;
+
+        const reader = new FileReader();
+
+        reader.onload = function(e) {
+          const card = createCard(e.target.result);
+          gallery.appendChild(card);
+          saveAlbum();
+        };
+
+        reader.readAsDataURL(file);
+      });
+
+      upload.value = '';
+    });
+
+    loadAlbum();
+
+    document.addEventListener('click', () => {
+      audio.volume = 0.7;
+      audio.play().catch(() => {});
+    }, { once: true });
+  </script>
+
+</body>
+</html>
